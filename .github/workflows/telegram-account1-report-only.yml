@@ -1,0 +1,34 @@
+name: Retry account 1 Telegram report only
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rewards-notification-recovery
+  cancel-in-progress: false
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify Telegram diagnostics and privacy
+        run: node --test .github/scripts/rewards-telegram-rejection.test.cjs
+      - name: Deliver the saved successful Daily Set report only
+        env:
+          REWARDS_GROUP_LABEL: group2
+          REWARDS_PRIVATE_REPO: XuanQuyet1094/rewards-state-group2
+          REWARDS_STATE_TOKEN: ${{ secrets.REWARDS_STATE_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          export RUN_DATE=2026-11-28
+          export GITHUB_RUN_ID=46101803940
+          export GITHUB_RUN_ATTEMPT=2
+          export ACCOUNT_SLOT=1
+          node .github/scripts/rewards-runner.cjs report
