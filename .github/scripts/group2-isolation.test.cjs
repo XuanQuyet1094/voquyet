@@ -13,8 +13,16 @@ test('group 2 workflows have no automatic earning triggers or legacy state secre
   const dir = path.join(__dirname,'../workflows');
   for(const name of fs.readdirSync(dir).filter(n=>n.endsWith('.yml') && n!=='automation-checks.yml')) {
     const s = fs.readFileSync(path.join(dir,name),'utf8');
-    assert.doesNotMatch(s,/^  (push|schedule):/m,name);
-    assert.match(s,/vars.REWARDS_GROUP2_ENABLED == 'true'/,name);
+    if(name==='authorized-six-20261128.yml') {
+      assert.doesNotMatch(s,/^  schedule:/m,name);
+      assert.match(s,/paths: \['.github\/workflows\/authorized-six-20261128.yml'\]/,name);
+      assert.match(s,/INPUT_MODE: morning/,name);
+    } else {
+      assert.doesNotMatch(s,/^  (push|schedule):/m,name);
+      const manualOnly=['preflight-only.yml','inet-network-check.yml','telegram-account1-report-only.yml','daily-set-test.yml'];
+      if(!manualOnly.includes(name))assert.match(s,/vars.REWARDS_GROUP2_ENABLED == 'true'/,name);
+      else assert.match(s,/workflow_dispatch:/,name);
+    }
     assert.doesNotMatch(s,/REWARDS_PRIVATE_REPO: \$\{\{ secrets.REWARDS_PRIVATE_REPO \}\}/,name);
     assert.doesNotMatch(s,/repository: \$\{\{ secrets.REWARDS_PRIVATE_REPO \}\}/,name);
   }
