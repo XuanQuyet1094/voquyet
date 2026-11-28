@@ -9,11 +9,17 @@ test('source is separate from state and malformed references are refused', () =>
   assert.throws(()=>sourceRepository({REWARDS_SOURCE_REPO:'example/state', REWARDS_PRIVATE_REPO:'example/state'}));
   assert.throws(()=>sourceRepository({REWARDS_SOURCE_REPO:'https://invalid.example/source'}));
 });
-test('group 2 workflows have no automatic earning triggers or legacy state secret', () => {
+test('group 2 schedules are limited to three authorized daily runs and isolated state', () => {
   const dir = path.join(__dirname,'../workflows');
   for(const name of fs.readdirSync(dir).filter(n=>n.endsWith('.yml') && n!=='automation-checks.yml')) {
     const s = fs.readFileSync(path.join(dir,name),'utf8');
-    if(name==='authorized-six-20261128.yml') {
+    if(name==='run-rewards.yml') {
+      assert.match(s,/vars.REWARDS_GROUP2_ENABLED == 'true'/,name);
+      assert.doesNotMatch(s,/^  push:/m,name);
+      const crons=[...s.matchAll(/cron: '([^']+)'/g)].map(m=>m[1]);
+      assert.deepEqual(crons,['17 19 * * *','37 5 * * *','17 11 * * *']);
+      assert.match(s,/workflow_dispatch:/);
+    } else if(name==='authorized-six-20261128.yml') {
       assert.doesNotMatch(s,/^  schedule:/m,name);
       assert.match(s,/paths: \['.github\/workflows\/authorized-six-20261128.yml'\]/,name);
       assert.match(s,/INPUT_MODE: morning/,name);
