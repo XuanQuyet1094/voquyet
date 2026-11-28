@@ -552,6 +552,18 @@ async function telegram(text, env = process.env, fetchFn = fetch) {
   });
   const body = await response.json();
   if (!response.ok || body.ok !== true) {
+    const description = String(body.description || '').toLowerCase();
+    const reasons = [
+      ['bot was blocked', 'BOT_BLOCKED'], ['bot was kicked', 'BOT_KICKED'],
+      ['not enough rights', 'INSUFFICIENT_RIGHTS'], ['have no rights', 'INSUFFICIENT_RIGHTS'],
+      ['chat not found', 'CHAT_NOT_FOUND'], ['user is deactivated', 'USER_DEACTIVATED'],
+      ["can't parse", 'INVALID_FORMAT'], ['message is too long', 'MESSAGE_TOO_LONG'],
+      ['topic', 'TOPIC_ERROR'], ['too many requests', 'RATE_LIMIT'],
+      ['unauthorized', 'UNAUTHORIZED']
+    ];
+    const reason = reasons.find(([fragment]) => description.includes(fragment))?.[1] || 'OTHER_REJECTION';
+    const code = Number.isInteger(body.error_code) ? body.error_code : 'unknown';
+    console.error('Telegram rejection: HTTP=' + response.status + ' code=' + code + ' reason=' + reason);
     const error = new Error('Telegram rejected notification');
     // A valid Telegram error response explicitly confirms that no message was accepted.
     error.definitelyNotDelivered = body.ok === false;
