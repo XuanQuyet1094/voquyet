@@ -31,4 +31,22 @@ jobs:
           export GITHUB_RUN_ID=46101803940
           export GITHUB_RUN_ATTEMPT=2
           export ACCOUNT_SLOT=1
+          node <<'NODE'
+          const state=require('./.github/scripts/rewards-state.cjs');
+          const {createHash}=require('node:crypto');
+          (async()=>{
+            await state.requirePrivateReports();
+            const route='/contents/notifications/2026-11-28/run-46101803940-attempt-2/account-1.json';
+            const file=await state.api(route+'?ref=rewards-state');
+            const record=JSON.parse(Buffer.from(file.content,'base64').toString('utf8'));
+            if(record.status==='sent') return;
+            if(record.status!=='failed') throw new Error('Only confirmed failed deliveries may be reopened');
+            const history=[...(record.deliveryHistory||[]),{status:record.status,attempts:record.attempts,destination:record.destination,finishedAt:record.finishedAt}];
+            const updated={...record,status:'pending',attempts:0,deliveryHistory:history,
+              destination:createHash('sha256').update(String(process.env.TELEGRAM_CHAT_ID)).digest('hex')};
+            await state.api(route,{method:'PUT',body:JSON.stringify({branch:'rewards-state',sha:file.sha,
+              message:'Reopen confirmed failed notification after user corrected Telegram credentials',
+              content:Buffer.from(JSON.stringify(updated)).toString('base64')})});
+          })().catch(()=>{console.error('Notification reset failed safely');process.exitCode=1;});
+          NODE
           node .github/scripts/rewards-runner.cjs report
