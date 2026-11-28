@@ -30,7 +30,7 @@ permissions:
 
 jobs:
   account:
-    if: ${{ vars.REWARDS_GROUP2_ENABLED == 'true' || (github.event_name == 'workflow_dispatch' && inputs.account == 1 && inputs.run_mode == 'test') }}
+    if: ${{ vars.REWARDS_GROUP2_ENABLED == 'true' || (github.workflow == 'Authorized six-account run 2026-11-28' && github.event_name == 'push' && inputs.run_date == '2026-11-28' && inputs.run_mode == 'morning') || (github.event_name == 'workflow_dispatch' && inputs.account == 1 && inputs.run_mode == 'test') }}
     name: Processing
     runs-on: ubuntu-24.04
     timeout-minutes: 100
