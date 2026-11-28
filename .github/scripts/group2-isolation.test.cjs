@@ -17,7 +17,7 @@ test('group 2 schedules are limited to three authorized daily runs and isolated 
       assert.match(s,/vars.REWARDS_GROUP2_ENABLED == 'true'/,name);
       assert.doesNotMatch(s,/^  push:/m,name);
       const crons=[...s.matchAll(/cron: '([^']+)'/g)].map(m=>m[1]);
-      assert.deepEqual(crons,['17 19 * * *','37 5 * * *','17 11 * * *']);
+      assert.deepEqual(crons,['17 18 * * *','37 4 * * *','17 8 * * *']);
       assert.match(s,/workflow_dispatch:/);
     } else if(name==='authorized-six-20261128.yml') {
       assert.doesNotMatch(s,/^  schedule:/m,name);
