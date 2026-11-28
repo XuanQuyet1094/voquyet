@@ -244,3 +244,11 @@ test('reading experiments are restricted to the two user-authorized accounts', a
   assert.equal(budget.accountId,3);assert.equal(budget.points,30);
  } finally {global.fetch=oldFetch;for(const k of Object.keys(process.env))if(!(k in prev))delete process.env[k];Object.assign(process.env,prev);fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('missing morning permits one same-day retry while retaining account and safety gates',()=>{
+ const s={schema:1,date:'2026-11-28',accountId:2};
+ assert.equal(eligible(s,s.date,2),true);
+ assert.equal(eligible(s,'2026-11-29',2),false);
+ assert.equal(eligible(s,s.date,1),false);
+ for(const extra of [{retry:{status:'failed'}},{test:{status:'running'}},{test:{status:'failed',errorCode:'AUTH_REQUIRED'}}]) assert.equal(eligible({...s,...extra},s.date,2),false);
+});
