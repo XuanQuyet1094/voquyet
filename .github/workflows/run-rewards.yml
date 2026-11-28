@@ -17,6 +17,10 @@ on:
         description: Show sanitized Daily Set diagnostics
         type: boolean
         default: false
+  schedule:
+    - cron: '17 19 * * *' # 02:17 Vietnam
+    - cron: '37 5 * * *' # 12:37 Vietnam
+    - cron: '17 11 * * *' # 18:17 Vietnam
 env:
   REWARDS_GROUP_LABEL: group2
 
