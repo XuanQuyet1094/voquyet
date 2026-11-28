@@ -14,7 +14,6 @@ permissions:
   contents: read
 jobs:
   check:
-    if: ${{ vars.REWARDS_GROUP2_ENABLED == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
