@@ -14,6 +14,7 @@ const searchEvidence = require('./rewards-search-evidence.cjs');
 const reconcileBudget = require('./rewards-reconcile-budget.cjs');
 const performance = require('./rewards-performance.cjs');
 const v5Events = require('./rewards-v5-events.cjs');
+const visualSearch = require('./rewards-visual-search.cjs');
 
 const slots = [1, 2, 3, 4, 5, 6];
 const number = v => typeof v === 'number' && Number.isSafeInteger(v) ? v : null;
@@ -138,7 +139,7 @@ function configure(diagnosticOnly = false) {
   const v5 = /^5\./.test(read(path.join(dir, 'package.json'))?.version || '');
   if (v5) {
     cfg.rewardsMode = 'api';
-    // Preserve the production v4 task selection; upstream's example enables Visual Search.
+    // Isolated diagnostics stay disabled; authorized daily modes enable it below.
     cfg.workers.doVisualSearch = false;
   }
   cfg.headless = true;
@@ -208,6 +209,8 @@ function configure(diagnosticOnly = false) {
   const readingBudget = read(path.join(process.env.RUNNER_TEMP, 'rewards-private', 'reading-budget.json'));
   if (readingBudget?.date === process.env.RUN_DATE && readingBudget?.accountId === Number(process.env.ACCOUNT_SLOT) && readingBudget?.points === 0 && cfg.workers)
     cfg.workers.doReadToEarn = false;
+  if (v5 && !diagnosticOnly && ['morning','retry','reconcile'].includes(process.env.RUN_MODE))
+    cfg.workers.doVisualSearch = true;
   if (cfg.consoleLogFilter) cfg.consoleLogFilter.enabled = false;
   for (const channel of Object.values(cfg.webhook || {})) {
     if (channel && typeof channel === 'object' && 'enabled' in channel) channel.enabled = false;
@@ -275,6 +278,9 @@ async function runAccount(options = {}) {
       verifiedTasks=searchLedger.applyTasks(verifiedTasks,result.dailySearch);
       if(searchLedger.platforms.every(p=>verifiedTasks[p+'Search']==='complete')) result.searchQuota='complete';
     }
+    const visualEnabled = read(path.join(source.BOT_DIR,'config.json'))?.workers?.doVisualSearch;
+    result.visualSearch = visualEnabled === false
+      ? visualSearch.normalize({status:'disabled',reason:'disabled'}) : visualSearch.normalize(v5.state.visualSearch);
     result.tasks = verifiedTasks;
     result.searchEvidence = searchEvidence.normalize({...observedSearch,pendingBefore,claimReceived:hasClaim?claimReceived:null});
     result.tasks = searchEvidence.applyTasks(result.tasks,result.searchEvidence);
@@ -532,6 +538,7 @@ function accountMessage(r, email, url) {
       `🔎 <b>Tìm kiếm:</b> ${quotaText[r.searchQuota] || 'Chưa xác minh'}`
     ]),
   ];
+  lines.push(visualSearch.line(r.visualSearch));
   if (process.env.RUN_MODE === 'api-benchmark' && Number.isSafeInteger(r.durationSeconds))
     lines.push(`⏱️ <b>Thời gian bot API:</b> ${(r.durationSeconds/60).toFixed(1)} phút · Không tính chuẩn bị runner`);
   if (r.errorCode) lines.push(`⚠️ <b>Mã lỗi:</b> <code>${html(errorLabel(r.errorCode))}</code>`);
@@ -580,7 +587,7 @@ async function prepareReport() {
   // Balances remain in the private repository; never emit them as Actions outputs.
   const output = {accountId: id, date: r.date, status: r.status, pointsEarned: r.pointsEarned,
     initialBalance: r.initialBalance, finalBalance: r.finalBalance, errorCode: r.errorCode, appCheckIn: r.appCheckIn,
-    nativeStatus:r.nativeStatus, tasks: r.tasks, requiredTasks:r.requiredTasks, completion:r.completion, timings:r.timings, quotaDiagnostics:r.quotaDiagnostics, searchExecution:r.searchExecution,
+    nativeStatus:r.nativeStatus, visualSearch:visualSearch.normalize(r.visualSearch), tasks: r.tasks, requiredTasks:r.requiredTasks, completion:r.completion, timings:r.timings, quotaDiagnostics:r.quotaDiagnostics, searchExecution:r.searchExecution,
     readingPoints: r.readingPoints, searchPoints:r.searchPoints, dailySearch:r.dailySearch, searchEvidence:r.searchEvidence};
   await require('./rewards-state.cjs').savePrivateReport(output);
   if (!['morning','retry','reconcile'].includes(process.env.RUN_MODE)) await require('./rewards-operations.cjs').enqueue(`account-${id}`,
@@ -641,3 +648,4 @@ if (require.main === module) main().catch(() => {
   console.error('Automation step failed. Check setup or Telegram delivery; sensitive details were suppressed.');
   process.exitCode = 1;
 });
+
