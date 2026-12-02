@@ -23,16 +23,17 @@ test('group 2 schedules are limited to three authorized daily runs and isolated 
       assert.doesNotMatch(s,/^  schedule:/m,name);
       assert.match(s,/paths: \['.github\/workflows\/authorized-six-20261128.yml'\]/,name);
       assert.match(s,/INPUT_MODE: morning/,name);
-    } else if(['retry-backup-2026-11-30.yml','retry-backup-2026-12-01.yml'].includes(name)) {
-      const expectedDate=name.slice('retry-backup-'.length,-4);
+    } else if(['retry-backup-2026-11-30.yml','retry-backup-2026-12-01.yml','morning-backup-2026-12-02.yml','retry-backup-2026-12-02.yml'].includes(name)) {
+      const expectedMode=name.startsWith('morning-')?'morning':'retry';
+      const expectedDate=name.slice((expectedMode+'-backup-').length,-4);
       // Previously authorized one-day fallback: allow only its own file push,
       // original date/window validation and enabled primary/group 2 workflow.
       assert.doesNotMatch(s,/^  (schedule|workflow_dispatch):/m,name);
       assert.match(s,/branches: \[main\]/,name);
       assert.ok(s.includes("paths: ['.github/workflows/"+name+"']"),name);
-      assert.match(s,/INPUT_MODE: retry/,name);
+      assert.ok(s.includes('INPUT_MODE: '+expectedMode),name);
       assert.ok(s.includes("w.state !== 'active' || s.dateVN(Date.now()) !== '"+expectedDate+"'"),name);
-      assert.ok(s.includes("await s.plan({...process.env, GITHUB_EVENT_NAME: 'schedule', EVENT_SCHEDULE: s.RETRY, INPUT_MODE: 'retry'})"),name);
+      assert.ok(s.includes("await s.plan({...process.env, GITHUB_EVENT_NAME: 'schedule', EVENT_SCHEDULE: s."+expectedMode.toUpperCase()+", INPUT_MODE: '"+expectedMode+"'})"),name);
       assert.match(s,/group: rewards-accounts-1-6/,name);
       assert.match(s,/vars.REWARDS_GROUP2_ENABLED == 'true'/,name);
     } else {
