@@ -168,3 +168,5 @@ jobs:
           ACCOUNT_6_EMAIL: ${{ secrets.ACCOUNT_6_EMAIL }}
         run: node .github/scripts/rewards-runner.cjs summary
 
+
+# Activation push after one-day workflow registration.
