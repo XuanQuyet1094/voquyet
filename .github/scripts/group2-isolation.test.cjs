@@ -23,7 +23,7 @@ test('group 2 schedules are limited to three authorized daily runs and isolated 
       assert.doesNotMatch(s,/^  schedule:/m,name);
       assert.match(s,/paths: \['.github\/workflows\/authorized-six-20261128.yml'\]/,name);
       assert.match(s,/INPUT_MODE: morning/,name);
-    } else if(['retry-backup-2026-11-30.yml','retry-backup-2026-12-01.yml','morning-backup-2026-12-02.yml','retry-backup-2026-12-02.yml'].includes(name)) {
+    } else if(['retry-backup-2026-11-30.yml','retry-backup-2026-12-01.yml','morning-backup-2026-12-02.yml','retry-backup-2026-12-02.yml','morning-backup-2026-12-03.yml'].includes(name)) {
       const expectedMode=name.startsWith('morning-')?'morning':'retry';
       const expectedDate=name.slice((expectedMode+'-backup-').length,-4);
       // Previously authorized one-day fallback: allow only its own file push,
