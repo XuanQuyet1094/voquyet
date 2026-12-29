@@ -51,6 +51,7 @@ for (const mode of ['morning', 'retry', 'reconcile']) {
     const config = configured(mode);
     assert.equal(config.rewardsMode, 'api');
     assert.equal(config.workers.doVisualSearch, true);
+    assert.equal(config.workers.doMorePromotions, true);
     for (const key of ['doDailySet', 'doDailyCheckIn', 'doReadToEarn', 'doMobileSearch', 'doDesktopSearch'])
       assert.equal(config.workers[key], true);
     assert.equal(config.searchSettings.parallelSearching, false);
@@ -61,7 +62,6 @@ for (const mode of ['morning', 'retry', 'reconcile']) {
     assert.equal(config.experimental.edgeBrowsing, mode === 'morning');
     if (mode === 'reconcile') {
       assert.equal(config.workers.doClaimBonusPoints, false);
-      assert.equal(config.workers.doMorePromotions, false);
       assert.equal(config.workers.doPunchCards, false);
       assert.equal(config.autoClaimPunchcardRewards, false);
       assert.equal(config.ensureStreakProtection, false);

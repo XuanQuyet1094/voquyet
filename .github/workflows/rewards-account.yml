@@ -14,7 +14,7 @@ on:
         required: true
       source_ref:
         type: string
-        default: 7a1d333ada11dd87acb06a03a0262e1f974d1faa
+        default: e3df420d941c4ed87a7c08684605d3c4f815bb86
       debug_daily_set:
         type: boolean
         default: false
