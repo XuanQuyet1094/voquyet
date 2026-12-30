@@ -14,7 +14,7 @@ on:
         required: true
       source_ref:
         type: string
-        default: f495ef3919ab2dbf9a89a6d3e829958008e34461
+        default: 5fe25b37bcc1d18d2f63f1a20e8a8af06ef70414
       debug_daily_set:
         type: boolean
         default: false
@@ -161,16 +161,21 @@ jobs:
             exit "$ssh_status"
           done
           for url in https://rewards.bing.com/ https://www.bing.com/; do
-            http_code=$(curl --fail --silent --show-error --location \
-              --connect-timeout 15 --max-time 45 --write-out '%{http_code}' \
-              --proxy socks5h://127.0.0.1:1080 "$url" -o /dev/null) || {
-              curl_status=$?
+            for probe in 1 2; do
+              http_code=$(curl --fail --silent --show-error --location \
+                --connect-timeout 15 --max-time 45 --write-out '%{http_code}' \
+                --proxy socks5h://127.0.0.1:1080 "$url" -o /dev/null) && break || curl_status=$?
               if [[ $curl_status == 22 && $http_code == 500 ]]; then
+                if [[ $probe == 1 ]]; then
+                  echo 'HTTP 500 during connectivity check. Retrying once in 5 seconds.'
+                  sleep 5
+                  continue
+                fi
                 node automation/.github/scripts/rewards-setup-review.cjs record-http-500 ||
                   echo '::warning::Could not record HTTP_500 for the connectivity check.'
               fi
               exit "$curl_status"
-            }
+            done
           done
 
       - name: Run selected activities within the configured time limit
